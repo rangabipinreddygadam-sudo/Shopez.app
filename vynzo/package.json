@@ -1,0 +1,15 @@
+{
+  "name": "vynzo",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB,OPEN -c magenta,cyan,yellow \"npm --prefix server run dev\" \"npm --prefix client run dev -- --host 0.0.0.0\" \"node scripts/open-browser.js\"",
+    "start": "npm run dev",
+    "server": "npm --prefix server start",
+    "client": "npm --prefix client run dev -- --host 0.0.0.0",
+    "build": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
