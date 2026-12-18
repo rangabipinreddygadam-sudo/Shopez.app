@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import api from '../services/api';
-
-const StoreContext = createContext(null);
+import { StoreContext } from './StoreContextValue';
 
 export function StoreProvider({ children }) {
   const [cart, setCart] = useState([]);
@@ -31,8 +30,10 @@ export function StoreProvider({ children }) {
       const { data } = await api.post('/cart/items', { productId, quantity });
       applyCart(data.cart);
       toast.success(`${product.title} added to bag`);
+      return true;
     } catch (error) {
       toast.error(error.message || 'Could not add to bag');
+      return false;
     }
   }, [applyCart]);
 
@@ -81,8 +82,3 @@ export function StoreProvider({ children }) {
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
-export function useStore() {
-  const context = useContext(StoreContext);
-  if (!context) throw new Error('useStore must be used inside StoreProvider');
-  return context;
-}

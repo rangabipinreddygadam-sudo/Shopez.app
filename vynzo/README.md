@@ -11,18 +11,16 @@ MongoDB must be running on `127.0.0.1:27017`.
 Terminal 1 - start the API:
 
 ```powershell
-cd D:\bipin\Shopez.app\vynzo\server
-npm install
-npm run seed
-npm start
+npm --prefix server install
+npm --prefix server run seed
+npm --prefix server start
 ```
 
 Terminal 2 - start the frontend:
 
 ```powershell
-cd D:\bipin\Shopez.app\vynzo\client
-npm install
-npm run dev -- --host 0.0.0.0
+npm --prefix client install
+npm --prefix client run dev -- --host 0.0.0.0
 ```
 
 Open:
@@ -32,13 +30,12 @@ Open:
 - Cart: http://localhost:5173/cart
 - Login: http://localhost:5173/login
 - API health: http://localhost:5000/api/health
-- Network application: http://10.151.159.162:5173/
 
 The existing `.env` files are ready for local development. To restore them from examples:
 
 ```powershell
-Copy-Item D:\bipin\Shopez.app\vynzo\server\.env.example D:\bipin\Shopez.app\vynzo\server\.env
-Copy-Item D:\bipin\Shopez.app\vynzo\client\.env.example D:\bipin\Shopez.app\vynzo\client\.env
+Copy-Item .\server\.env.example .\server\.env
+Copy-Item .\client\.env.example .\client\.env
 ```
 
 ## Marketplace routes
@@ -63,7 +60,13 @@ Enable Maps JavaScript API and Places API, and restrict the key to `http://local
 
 ## PIN code lookup
 
-PIN code lookup uses the maintained public India Post lookup service at `api.postalpincode.in`. Responses are cached in MongoDB for 30 days. This validates postal locations only; VYNZO delivery availability is controlled separately by `DeliveryRule` records. Add or manage rules through the admin delivery-rule APIs.
+PIN code lookup uses the maintained public India Post lookup service at `api.postalpincode.in`. Responses are cached in MongoDB for 30 days. Indian PIN codes use a nationwide delivery rule by default; more specific PIN, district, or state `DeliveryRule` records can override the default. If postal lookup is temporarily unavailable, the app clearly marks a PIN as unverified and applies the nationwide rule. The current-location button saves GPS coordinates even when Google Maps is not configured; address and PIN resolution use Google Maps when available.
+
+Refresh the seeded product catalogue without deleting existing product records, carts, or orders:
+
+```powershell
+npm --prefix server run refresh-catalogue
+```
 
 ## Development accounts
 
@@ -76,10 +79,13 @@ The seed command creates:
 | Administrator | `admin@vynzo.test` | `Admin123!` |
 | Delivery partner | `delivery@vynzo.test` | `Delivery123!` |
 
+Administrator access is separate from public registration: use http://localhost:5173/admin/login. Public signup supports customer and seller accounts only. The development administrator credentials above are for local testing; replace them before deploying and never use development credentials in production.
+
+The theme switch in the header toggles between light and dark mode, remembers the selected theme in the browser, and follows the operating-system preference until a theme is selected.
+
 ## Verification
 
 ```powershell
-cd D:\bipin\Shopez.app\vynzo\client
-npm run build
-npm run lint
+npm --prefix client run build
+npm --prefix client run lint
 ```

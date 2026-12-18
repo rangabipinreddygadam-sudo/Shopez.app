@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Eye, EyeOff, LockKeyhole, Mail, Phone, UserRound } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 const roleDashboard = {
   customer: '/dashboard/customer',
@@ -11,15 +11,17 @@ const roleDashboard = {
   delivery_partner: '/dashboard/delivery_partner',
 };
 
-function AuthPage() {
-  const { mode = 'login' } = useParams();
+function AuthPage({ mode: routeMode }) {
+  const { mode: pathMode } = useParams();
   const location = useLocation();
+  const mode = routeMode || pathMode || 'login';
   const isRegister = mode === 'register' || location.pathname === '/register';
+  const isAdminLogin = mode === 'admin';
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirmPassword: '', role: 'customer' });
-  const { login, register } = useAuth();
+  const { login, loginAdmin, register } = useAuth();
   const navigate = useNavigate();
 
   const submit = async (event) => {
@@ -32,7 +34,7 @@ function AuthPage() {
     try {
       const user = isRegister
         ? await register(form)
-        : await login({ email: form.email, password: form.password });
+        : await (isAdminLogin ? loginAdmin : login)({ email: form.email, password: form.password });
       toast.success(isRegister ? 'Account created successfully' : 'Welcome back');
       navigate(roleDashboard[user.role] || '/');
     } catch (error) {
@@ -46,8 +48,8 @@ function AuthPage() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand"><span>V</span><div><strong>VYNZO</strong><small>One smart destination</small></div></div>
-        <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
-        <p>{isRegister ? 'Join VYNZO for a smarter shopping experience.' : 'Sign in to your VYNZO account.'}</p>
+        <h1>{isRegister ? 'Create your account' : isAdminLogin ? 'Administrator sign in' : 'Welcome back'}</h1>
+        <p>{isRegister ? 'Join VYNZO for a smarter shopping experience.' : isAdminLogin ? 'Secure access for authorized VYNZO administrators.' : 'Sign in to your VYNZO account.'}</p>
         <form onSubmit={submit}>
           {isRegister && (
             <>
@@ -62,7 +64,9 @@ function AuthPage() {
           {!isRegister && <Link className="forgot-link" to="/forgot-password">Forgot password?</Link>}
           <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}</button>
         </form>
-        <div className="auth-switch">{isRegister ? 'Already have an account?' : 'New to VYNZO?' } <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create account'}</Link></div>
+        {!isAdminLogin && <div className="auth-switch">{isRegister ? 'Already have an account?' : 'New to VYNZO?' } <Link to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create account'}</Link></div>}
+        {isAdminLogin && <div className="auth-switch">Not an administrator? <Link to="/login">Customer sign in</Link></div>}
+        {!isRegister && !isAdminLogin && <div className="auth-admin-link"><Link to="/admin/login">Administrator sign in</Link></div>}
       </div>
     </div>
   );

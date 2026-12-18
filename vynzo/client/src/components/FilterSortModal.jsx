@@ -1,15 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { X } from 'lucide-react';
 
-function FilterSortModal({ open, initial, categories, brands, onCancel, onApply, onReset }) {
+function FilterSortModal({ initial, categories, brands, onCancel, onApply, onReset }) {
   const [draft, setDraft] = useState(initial);
   const [brandSearch, setBrandSearch] = useState('');
-
-  useEffect(() => {
-    if (open) setDraft(initial);
-  }, [open, initial]);
-
-  if (!open) return null;
 
   const toggleValue = (name, value) => {
     const values = String(draft[name] || '').split(',').filter(Boolean);

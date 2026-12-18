@@ -5,8 +5,8 @@ const Razorpay = require('razorpay');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
-const PincodeCache = require('../models/PincodeCache');
-const DeliveryRule = require('../models/DeliveryRule');
+const findDeliveryRule = require('../services/deliveryRules');
+const lookupPostOffices = require('../services/pincodeLookup');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -15,42 +15,26 @@ const getOwnerKey = (req) => `user_${req.user._id}`;
 
 const checkDeliveryServiceability = async (pincode, subtotal) => {
   if (!/^[1-9][0-9]{5}$/.test(String(pincode))) throw new Error('Enter a valid 6-digit Indian PIN code');
-  let cached = await PincodeCache.findOne({ pincode, expiresAt: { $gt: new Date() } }).lean();
-  if (!cached) {
-    try {
-      const response = await fetch(`https://api.postalpincode.in/pincode/${pincode}`);
-      const postalData = response.ok ? await response.json() : null;
-      if (postalData?.[0]?.Status === 'Success' && postalData[0].PostOffice?.length) {
-        const postOffices = postalData[0].PostOffice.map((office) => ({
-          name: office.Name,
-          branchType: office.BranchType,
-          deliveryStatus: office.DeliveryStatus,
-          district: office.District,
-          division: office.Division,
-          region: office.Region,
-          state: office.State,
-          country: office.Country || 'India',
-        }));
-        cached = await PincodeCache.findOneAndUpdate(
-          { pincode },
-          { pincode, postOffices, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) },
-          { upsert: true, new: true },
-        );
-        cached = cached.toObject ? cached.toObject() : cached;
-      }
-    } catch {
-      throw new Error('Delivery location could not be verified');
-    }
+  let postOffices;
+  try {
+    postOffices = await lookupPostOffices(pincode);
+  } catch (error) {
+    const fallbackRule = await findDeliveryRule(pincode, []);
+    if (!fallbackRule) throw error;
+    if (!fallbackRule.serviceable) throw new Error('VYNZO does not currently deliver to this PIN code');
+    return {
+      rule: fallbackRule,
+      standardCharge: subtotal >= fallbackRule.freeDeliveryThreshold ? 0 : fallbackRule.standardCharge,
+      postalVerified: false,
+    };
   }
-  if (!cached?.postOffices?.length) throw new Error('PIN code could not be verified');
-  const office = cached.postOffices[0];
-  const rule = await DeliveryRule.findOne({
-    $or: [{ pincode }, { district: office.district, state: office.state }, { state: office.state }],
-  }).sort({ pincode: -1, district: -1, state: -1 }).lean();
+  if (!postOffices?.length) throw new Error('PIN code could not be verified');
+  const rule = await findDeliveryRule(pincode, postOffices);
   if (!rule?.serviceable) throw new Error('VYNZO does not currently deliver to this PIN code');
   return {
     rule,
     standardCharge: subtotal >= rule.freeDeliveryThreshold ? 0 : rule.standardCharge,
+    postalVerified: true,
   };
 };
 
@@ -126,10 +110,9 @@ router.post('/orders/checkout', protect, async (req, res, next) => {
       idempotencyKey,
     });
 
-    cart.items = cart.items.filter((item) => item.saveForLater);
-    await Cart.updateOne({ _id: cart._id }, { $set: { items: cart.items } });
-
     if (paymentMethod === 'COD') {
+      cart.items = cart.items.filter((item) => item.saveForLater);
+      await Cart.updateOne({ _id: cart._id }, { $set: { items: cart.items } });
       await Promise.all(items.map((item) => Product.updateOne(
         { _id: item.product, stockQuantity: { $gte: item.quantity } },
         { $inc: { stockQuantity: -item.quantity } },
@@ -195,6 +178,10 @@ router.post('/payments/verify', protect, async (req, res, next) => {
       { _id: item.product, stockQuantity: { $gte: item.quantity } },
       { $inc: { stockQuantity: -item.quantity } },
     )));
+    await Cart.updateOne(
+      { ownerKey: getOwnerKey(req) },
+      { $pull: { items: { product: { $in: order.items.map((item) => item.product) }, saveForLater: false } } },
+    );
     res.json({ success: true, order });
   } catch (error) {
     next(error);
@@ -230,6 +217,10 @@ router.post('/orders/:id/cancel', protect, async (req, res, next) => {
     order.statusHistory.push({ status: 'cancelled' });
     if (order.paymentStatus === 'paid') order.paymentStatus = 'refunded';
     await order.save();
+    await Promise.all(order.items.map((item) => Product.updateOne(
+      { _id: item.product },
+      { $inc: { stockQuantity: item.quantity } },
+    )));
     res.json({ success: true, order });
   } catch (error) {
     next(error);

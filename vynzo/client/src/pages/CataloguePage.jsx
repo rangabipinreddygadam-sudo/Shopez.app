@@ -1,25 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import ProductCard from '../components/ProductCard';
 import FilterSortModal from '../components/FilterSortModal';
-
-const initialFilters = {
-  category: '',
-  subcategory: '',
-  brand: '',
-  minPrice: '',
-  maxPrice: '',
-  rating: '',
-  discount: '',
-  inStock: '',
-  new: '',
-  bestSeller: '',
-  trending: '',
-  fastDelivery: '',
-  freeDelivery: '',
-};
 
 function CataloguePage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -30,26 +14,22 @@ function CataloguePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  const [filters, setFilters] = useState(initialFilters);
   const sort = searchParams.get('sort') || 'popularity';
-
-  useEffect(() => {
-    setFilters({
-      category: searchParams.get('category') || '',
-      subcategory: searchParams.get('subcategory') || '',
-      brand: searchParams.get('brand') || '',
-      minPrice: searchParams.get('minPrice') || '',
-      maxPrice: searchParams.get('maxPrice') || '',
-      rating: searchParams.get('rating') || '',
-      discount: searchParams.get('discount') || '',
-      inStock: searchParams.get('inStock') || '',
-      new: searchParams.get('new') || '',
-      bestSeller: searchParams.get('bestSeller') || '',
-      trending: searchParams.get('trending') || '',
-      fastDelivery: searchParams.get('fastDelivery') || '',
-      freeDelivery: searchParams.get('freeDelivery') || '',
-    });
-  }, [searchParams]);
+  const filters = useMemo(() => ({
+    category: searchParams.get('category') || '',
+    subcategory: searchParams.get('subcategory') || '',
+    brand: searchParams.get('brand') || '',
+    minPrice: searchParams.get('minPrice') || '',
+    maxPrice: searchParams.get('maxPrice') || '',
+    rating: searchParams.get('rating') || '',
+    discount: searchParams.get('discount') || '',
+    inStock: searchParams.get('inStock') || '',
+    new: searchParams.get('new') || '',
+    bestSeller: searchParams.get('bestSeller') || '',
+    trending: searchParams.get('trending') || '',
+    fastDelivery: searchParams.get('fastDelivery') || '',
+    freeDelivery: searchParams.get('freeDelivery') || '',
+  }), [searchParams]);
 
   useEffect(() => {
     Promise.all([api.get('/categories'), api.get('/products/brands')])
@@ -82,14 +62,7 @@ function CataloguePage() {
     load();
   }, [searchParams]);
 
-  const updateFilter = (name, value) => {
-    const next = { ...filters, [name]: value };
-    if (name === 'category') next.subcategory = '';
-    setFilters(next);
-  };
-
   const clearFilters = () => {
-    setFilters(initialFilters);
     const next = new URLSearchParams();
     const q = searchParams.get('q');
     if (q) next.set('q', q);
@@ -143,13 +116,11 @@ function CataloguePage() {
             <button type="button" key={`${name}-${value}`} onClick={() => {
               if (name === 'category' || name === 'brand') {
                 const values = filters[name].split(',').filter((item) => item && item !== value);
-                updateFilter(name, values.join(','));
                 const next = new URLSearchParams(searchParams);
                 if (values.length) next.set(name, values.join(',')); else next.delete(name);
                 next.set('page', '1');
                 setSearchParams(next);
               } else {
-                updateFilter(name, '');
                 const next = new URLSearchParams(searchParams);
                 next.delete(name);
                 next.set('page', '1');
@@ -184,33 +155,33 @@ function CataloguePage() {
           </main>
         </div>
       </div>
-      <FilterSortModal
-        open={filterModalOpen}
-        initial={{ ...filters, sort }}
-        categories={categories}
-        brands={brands}
-        onCancel={() => setFilterModalOpen(false)}
-        onReset={() => {
-          setFilters(initialFilters);
-          const next = new URLSearchParams();
-          const q = searchParams.get('q');
-          if (q) next.set('q', q);
-          setSearchParams(next);
-          setFilterModalOpen(false);
-        }}
-        onApply={(draft) => {
-          const next = new URLSearchParams(searchParams);
-          Object.entries(draft).forEach(([name, value]) => {
-            if (name === 'sort') {
-              if (value) next.set('sort', value);
-            } else if (value) next.set(name, value);
-            else next.delete(name);
-          });
-          next.set('page', '1');
-          setSearchParams(next);
-          setFilterModalOpen(false);
-        }}
-      />
+      {filterModalOpen && (
+        <FilterSortModal
+          initial={{ ...filters, sort }}
+          categories={categories}
+          brands={brands}
+          onCancel={() => setFilterModalOpen(false)}
+          onReset={() => {
+            const next = new URLSearchParams();
+            const q = searchParams.get('q');
+            if (q) next.set('q', q);
+            setSearchParams(next);
+            setFilterModalOpen(false);
+          }}
+          onApply={(draft) => {
+            const next = new URLSearchParams(searchParams);
+            Object.entries(draft).forEach(([name, value]) => {
+              if (name === 'sort') {
+                if (value) next.set('sort', value);
+              } else if (value) next.set(name, value);
+              else next.delete(name);
+            });
+            next.set('page', '1');
+            setSearchParams(next);
+            setFilterModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

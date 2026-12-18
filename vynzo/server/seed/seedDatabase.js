@@ -9,21 +9,17 @@ const ClassifiedListing = require('../models/ClassifiedListing');
 const Banner = require('../models/Banner');
 const Brand = require('../models/Brand');
 const products = require('./products.seed');
+const syncProducts = require('./syncProducts');
 
 async function seedDatabase() {
   await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/vynzo');
-  await Product.deleteMany({});
   await Category.deleteMany({});
   await DeliveryRule.deleteMany({});
   await ClassifiedListing.deleteMany({});
   await Banner.deleteMany({});
   await Brand.deleteMany({});
 
-  products.forEach((product) => {
-    product.stockQuantity = product.inStock ? 25 : 0;
-    product.sellerName = 'VYNZO Marketplace';
-  });
-  await Product.insertMany(products);
+  await syncProducts();
   const brands = [...new Set(products.map((product) => product.brand))];
   await Brand.insertMany(brands.map((name, index) => ({
     name,
@@ -43,6 +39,7 @@ async function seedDatabase() {
     slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     subcategories: [...subcategories],
     description: `${name} products selected for everyday Indian shopping.`,
+    bannerImage: products.find((product) => product.category === name)?.image || '',
     sortOrder: [...categoryMap.keys()].indexOf(name),
   })));
   await Category.updateOne({ slug: 'automotive-accessories' }, {
@@ -59,6 +56,7 @@ async function seedDatabase() {
     { title: 'Fashion at everyday prices', subtitle: 'Fresh styles for every occasion', image: 'https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1400&q=88', categorySlug: 'fashion-men', active: true, sortOrder: 3 },
   ]);
   await DeliveryRule.insertMany([
+    { serviceable: true, codAvailable: true, standardCharge: 79, expressCharge: 149, freeDeliveryThreshold: 499, standardDays: 5, expressDays: 2 },
     { state: 'Telangana', serviceable: true, codAvailable: true, standardCharge: 79, expressCharge: 149, freeDeliveryThreshold: 499, standardDays: 4, expressDays: 2 },
     { state: 'Karnataka', serviceable: true, codAvailable: true, standardCharge: 79, expressCharge: 149, freeDeliveryThreshold: 499, standardDays: 5, expressDays: 2 },
     { state: 'Maharashtra', serviceable: true, codAvailable: true, standardCharge: 79, expressCharge: 149, freeDeliveryThreshold: 499, standardDays: 5, expressDays: 2 },

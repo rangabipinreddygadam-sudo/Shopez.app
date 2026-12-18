@@ -3,7 +3,8 @@ import { Check, CreditCard, IndianRupee, MapPin, PackageCheck, Truck } from 'luc
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import api from '../services/api';
-import { useStore } from '../context/StoreContext';
+import { createRandomId } from '../utils/randomId';
+import { useStore } from '../context/useStore';
 
 const formatPrice = (price) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(price);
 
@@ -46,7 +47,7 @@ function CheckoutPage() {
     if (!addressId) return toast.error('Choose a delivery address');
     setSubmitting(true);
     try {
-      const idempotencyKey = `order_${crypto.randomUUID().replace(/-/g, '')}`;
+      const idempotencyKey = `order_${createRandomId()}`;
       const { data } = await api.post('/orders/checkout', {
         addressId,
         deliveryMethod,
@@ -109,9 +110,9 @@ function CheckoutPage() {
         <div className="checkout-progress">{steps.map((label, index) => <button type="button" key={label} className={step >= index + 1 ? 'active' : ''} onClick={() => step > index + 1 && setStep(index + 1)}><span>{index + 1}</span>{label}</button>)}</div>
         <div className="checkout-layout">
           <main className="checkout-panel">
-            {step === 1 && <section><h2>Cart review</h2><p>Review your bag before choosing delivery details.</p><div className="checkout-review"><PackageCheck size={22} /><div><strong>Products are ready</strong><small>Pricing and stock are validated securely.</small></div></div><button type="button" className="checkout-next" onClick={() => setStep(2)}>Continue to address</button></section>}
+            {step === 1 && <section><h2>Cart review</h2><p>Review your bag before choosing delivery details.</p><div className="checkout-review"><PackageCheck size={22} /><div><strong>Products are ready</strong><small>Pricing and stock are validated securely.</small></div></div>            <button type="button" className="checkout-next" disabled={cartTotals.subtotal <= 0} onClick={() => setStep(2)}>Continue to address</button></section>}
             {step === 2 && <section><h2>Delivery address</h2>{addresses.length ? <div className="checkout-addresses">{addresses.map((address) => <button type="button" key={address._id} className={addressId === address._id ? 'active' : ''} onClick={() => setAddressId(address._id)}><MapPin size={18} /><span><strong>{address.name} {address.isDefault ? '(Default)' : ''}</strong><small>{address.line1}, {address.city}, {address.state} - {address.pincode}</small></span><Check size={16} /></button>)}</div> : <div className="checkout-empty"><p>No saved address found.</p><button type="button" onClick={() => navigate('/dashboard/customer')}>Add an address</button></div>}
-              {deliveryCheck && <div className={deliveryCheck.serviceable ? 'checkout-review' : 'checkout-empty'}>{deliveryCheck.serviceable ? <><Truck size={20} /><div><strong>Delivery available</strong><small>{deliveryCheck.location?.district}, {deliveryCheck.location?.postOffices?.[0]?.state || ''} · COD {deliveryCheck.codAvailable ? 'available' : 'not available'} · Standard delivery {deliveryCheck.standardDays} days</small></div></> : <p>{deliveryCheck.reason || 'This PIN code is not currently serviceable'}</p>}</div>}
+              {deliveryCheck && <div className={deliveryCheck.serviceable ? 'checkout-review' : 'checkout-empty'}>{deliveryCheck.serviceable ? <><Truck size={20} /><div><strong>Delivery available</strong><small>{deliveryCheck.postalVerified === false ? 'Postal details temporarily unavailable · ' : ''}{deliveryCheck.location?.district || 'India'}, {deliveryCheck.location?.postOffices?.[0]?.state || ''} · COD {deliveryCheck.codAvailable ? 'available' : 'not available'} · Standard delivery {deliveryCheck.standardDays} days</small></div></> : <p>{deliveryCheck.reason || 'This PIN code is not currently serviceable'}</p>}</div>}
               <button type="button" className="checkout-next" disabled={!addressId || deliveryCheck?.serviceable === false} onClick={() => setStep(3)}>Continue to delivery</button></section>}
             {step === 3 && <section><h2>Delivery method</h2><div className="delivery-options"><button type="button" className={deliveryMethod === 'standard' ? 'active' : ''} onClick={() => setDeliveryMethod('standard')}><Truck size={20} /><span><strong>Standard delivery</strong><small>3–5 business days</small></span><strong>{cartTotals.delivery === 0 ? 'FREE' : formatPrice(cartTotals.delivery)}</strong></button><button type="button" className={deliveryMethod === 'express' ? 'active' : ''} onClick={() => setDeliveryMethod('express')}><Truck size={20} /><span><strong>Express delivery</strong><small>1–2 business days</small></span><strong>₹149</strong></button></div><button type="button" className="checkout-next" onClick={() => setStep(4)}>Continue to coupon</button></section>}
             {step === 4 && <section><h2>Apply coupon</h2><div className="coupon-input"><IndianRupee size={18} /><input value={coupon} onChange={(event) => setCoupon(event.target.value.toUpperCase())} placeholder="Enter coupon code" /><button type="button" onClick={() => coupon ? toast.success(coupon === 'VYNZO10' ? 'VYNZO10 applied' : 'Coupon is not valid') : toast.error('Enter a coupon')}>Apply</button></div><small className="coupon-hint">Development offer: use VYNZO10 for 10% off.</small><button type="button" className="checkout-next" onClick={() => setStep(5)}>Continue to payment</button></section>}

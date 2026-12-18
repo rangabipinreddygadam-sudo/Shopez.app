@@ -1,9 +1,9 @@
 # VYNZO Client
 
-Start the frontend with:
+From the project root, start the frontend with:
 
 ```powershell
-cd D:\bipin\Shopez.app\vynzo\client
+cd .\client
 npm install
 npm run dev -- --host 0.0.0.0
 ```

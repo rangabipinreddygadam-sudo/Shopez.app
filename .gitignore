@@ -1,4 +1,16 @@
+# Dependencies
 node_modules/
+
+# Environment secrets
 .env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build files
 dist/
+build/
+
+# Logs
 *.log

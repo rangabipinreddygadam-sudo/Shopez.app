@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
-
-const AuthContext = createContext(null);
+import { AuthContext } from './AuthContextValue';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -30,6 +29,14 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const loginAdmin = useCallback(async (credentials) => {
+    const { data } = await api.post('/auth/admin/login', credentials);
+    localStorage.setItem('vynzo-token', data.token);
+    localStorage.setItem('vynzo-user', JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const register = useCallback(async (payload) => {
     const { data } = await api.post('/auth/register', payload);
     localStorage.setItem('vynzo-token', data.token);
@@ -45,12 +52,7 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout]);
+  const value = useMemo(() => ({ user, loading, login, loginAdmin, register, logout }), [user, loading, login, loginAdmin, register, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used inside AuthProvider');
-  return context;
-}

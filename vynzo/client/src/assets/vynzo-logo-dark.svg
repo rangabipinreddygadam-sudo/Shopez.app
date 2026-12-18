@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="44" viewBox="0 0 168 44" fill="none">
+  <defs>
+    <linearGradient id="vynzo-mark-dark" x1="4" y1="38" x2="38" y2="4" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="40" height="40" rx="12" fill="url(#vynzo-mark-dark)"/>
+  <path d="M10 13L22 31L34 13" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 31V17" stroke="#C4B5FD" stroke-width="3" stroke-linecap="round"/>
+  <text x="52" y="31" fill="#EDF2FF" font-family="Manrope, Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="1.4">VYNZO</text>
+</svg>

@@ -36,11 +36,23 @@ function AppRoutes() {
         <Route path="/cart" element={<CartPage />} />
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/login" element={<AuthPage />} />
+        <Route path="/admin/login" element={<AuthPage mode="admin" />} />
         <Route path="/register" element={<AuthPage mode="register" />} />
         <Route path="/forgot-password" element={<PasswordPage />} />
         <Route path="/reset-password" element={<PasswordPage />} />
+        <Route element={<ProtectedRoute roles={['customer']} />}>
+          <Route path="/dashboard/customer" element={<DashboardPage role="customer" />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['seller']} />}>
+          <Route path="/dashboard/seller" element={<DashboardPage role="seller" />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['administrator']} />}>
+          <Route path="/dashboard/administrator" element={<DashboardPage role="administrator" />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['delivery_partner']} />}>
+          <Route path="/dashboard/delivery_partner" element={<DashboardPage role="delivery_partner" />} />
+        </Route>
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard/:role" element={<DashboardPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
         </Route>
       </Route>

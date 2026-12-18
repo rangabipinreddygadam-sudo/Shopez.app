@@ -32,7 +32,6 @@ app.use(
         process.env.CLIENT_URL,
         'http://localhost:5173',
         'http://127.0.0.1:5173',
-        'http://10.151.159.162:5173',
       ].filter(Boolean));
       const lanOrigin = /^http:\/\/(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):5173$/.test(origin || '');
       if (!origin || allowed.has(origin) || lanOrigin) return callback(null, true);
@@ -99,7 +98,7 @@ const startServer = async () => {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`VYNZO API listening on http://10.151.159.162:${port}`);
+    console.log(`VYNZO API listening on port ${port}`);
   });
 };
 

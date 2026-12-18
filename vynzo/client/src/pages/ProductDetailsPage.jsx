@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Heart, Minus, Plus, ShieldCheck, Share2, Star, Truck, ZoomIn } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
-import { useStore } from '../context/StoreContext';
+import { useStore } from '../context/useStore';
 import { toast } from 'react-toastify';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 function formatPrice(price) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(price);
@@ -80,7 +80,7 @@ function ProductDetailsPage() {
   if (loading) return <div className="product-detail-state"><span className="loading-spinner" /><p>Loading product...</p></div>;
   if (error || !product) return <div className="product-detail-state"><h1>Product unavailable</h1><p>{error}</p><Link to="/products">Browse products</Link></div>;
 
-  const saved = wishlist.some((item) => item._id === product._id);
+  const saved = wishlist.some((item) => (item._id || item.id) === product._id);
   const images = [product.image, ...(product.images || [])].filter(Boolean);
 
   return (
@@ -108,12 +108,19 @@ function ProductDetailsPage() {
                 try {
                   const { data } = await api.post('/location/check-serviceability', { pincode: deliveryPincode, subtotal: product.price });
                   setDeliveryCheck(data);
-                  if (data.serviceable) localStorage.setItem('vynzo-delivery-pincode', deliveryPincode);
+                  if (data.location) {
+                    const office = data.location.postOffices?.[0];
+                    const label = [data.location.district || office?.name, data.location.state, deliveryPincode].filter(Boolean).join(', ');
+                    localStorage.setItem('vynzo-delivery-pincode', deliveryPincode);
+                    localStorage.setItem('vynzo-delivery-location', label);
+                    localStorage.removeItem('vynzo-delivery-coordinates');
+                    window.dispatchEvent(new Event('vynzo-location-changed'));
+                  }
                 } catch (error) {
                   setDeliveryCheck({ success: false, message: error.message });
                 }
               }}>Check</button></div>
-              {deliveryCheck && <small className={deliveryCheck.serviceable ? 'delivery-ok' : 'delivery-no'}>{deliveryCheck.serviceable ? `Available · Standard ${deliveryCheck.standardDays} days · COD ${deliveryCheck.codAvailable ? 'available' : 'not available'}` : deliveryCheck.message || deliveryCheck.reason}</small>}
+              {deliveryCheck && <small className={deliveryCheck.serviceable ? 'delivery-ok' : 'delivery-no'}>{deliveryCheck.serviceable ? `${deliveryCheck.postalVerified === false ? 'Postal details unavailable · ' : ''}Available · Standard ${deliveryCheck.standardDays} days · COD ${deliveryCheck.codAvailable ? 'available' : 'not available'}` : deliveryCheck.message || deliveryCheck.reason}</small>}
             </div>
             <p className="detail-description">{product.description || 'A carefully selected VYNZO product designed for dependable everyday use.'}</p>
             {product.colors?.length > 0 && <div className="detail-options"><strong>Colour</strong><div>{product.colors.map((color) => <button type="button" key={color} className={selectedColor === color ? 'active' : ''} onClick={() => setSelectedColor(color)}>{color}</button>)}</div></div>}
@@ -121,7 +128,7 @@ function ProductDetailsPage() {
             <div className="detail-options"><strong>Quantity</strong><div className="detail-quantity"><button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus size={14} /></button><span>{quantity}</span><button type="button" onClick={() => setQuantity((value) => Math.min(99, value + 1))}><Plus size={14} /></button></div></div>
             <div className="detail-actions">
               <button type="button" className="detail-cart" disabled={!product.inStock} onClick={() => addToCart(product, quantity)}>{product.inStock ? 'Add to cart' : 'Out of stock'}</button>
-              <button type="button" className="detail-buy" disabled={!product.inStock} onClick={async () => { await addToCart(product, quantity); navigate('/checkout'); }}>Buy now</button>
+              <button type="button" className="detail-buy" disabled={!product.inStock} onClick={async () => { const added = await addToCart(product, quantity); if (added) navigate('/checkout'); }}>Buy now</button>
               <button type="button" className={saved ? 'detail-wishlist is-active' : 'detail-wishlist'} onClick={() => toggleWishlist(product)}><Heart size={19} fill={saved ? 'currentColor' : 'none'} />Wishlist</button>
               <button type="button" className="detail-share" onClick={async () => {
                 try {

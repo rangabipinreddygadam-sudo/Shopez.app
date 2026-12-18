@@ -157,7 +157,7 @@ function CategoryStorePage() {
             <div className="category-section-empty"><Search size={32} /><h3>No products found</h3><p>Clear or adjust your filters to see more products.</p></div>}
         </section>
       </div>
-      <FilterSortModal open={filterOpen} initial={filters} categories={categories} brands={brands} onCancel={() => setFilterOpen(false)} onReset={() => setSearchParams({})} onApply={applyModal} />
+      {filterOpen && <FilterSortModal initial={filters} categories={categories} brands={brands} onCancel={() => setFilterOpen(false)} onReset={() => setSearchParams({})} onApply={applyModal} />}
     </div>
   );
 }

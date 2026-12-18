@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowRight, Sparkles, Tag, TrendingUp } from 'lucide-react';
 import CategoryNav from '../components/CategoryNav';
 import HeroBanner from '../components/HeroBanner';
 import ProductSection from '../components/ProductSection';
@@ -11,6 +12,11 @@ function HomePage() {
   const [deals, setDeals] = useState([]);
   const [bestsellers, setBestsellers] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
+  const featuredLinks = [
+    { title: "Today's deals", description: 'Discounted products selected for you', path: '/products?collection=discount', Icon: Tag },
+    { title: 'Trending now', description: 'Popular picks from the catalogue', path: '/products?collection=trending', Icon: TrendingUp },
+    { title: 'Just arrived', description: 'Take a look at the latest products', path: '/products?collection=new-arrivals', Icon: Sparkles },
+  ];
 
   useEffect(() => {
     let active = true;
@@ -39,6 +45,15 @@ function HomePage() {
     <div className="storefront">
       <CategoryNav />
       <HeroBanner />
+      <section className="home-offers container" aria-label="Featured collections">
+        {featuredLinks.map(({ title, description, path, Icon }) => (
+          <button type="button" className="home-offers__card" key={path} onClick={() => navigate(path)}>
+            <span className="home-offers__icon"><Icon size={19} /></span>
+            <span className="home-offers__copy"><strong>{title}</strong><small>{description}</small></span>
+            <ArrowRight className="home-offers__arrow" size={17} />
+          </button>
+        ))}
+      </section>
       <section className="category-showcase">
         <div className="container">
           <div className="section-heading"><div><h2>Shop by category</h2><p>Explore VYNZO collections</p></div></div>
@@ -52,9 +67,9 @@ function HomePage() {
           </div>
         </div>
       </section>
-      {deals.length > 0 && <ProductSection id="deals" title="Today's best deals" subtitle="Live discounts from VYNZO sellers" tone="deal" products={deals} />}
-      {bestsellers.length > 0 && <ProductSection id="bestsellers" title="Bestselling products" subtitle="Most loved by VYNZO shoppers" products={bestsellers} />}
-      {newArrivals.length > 0 && <ProductSection id="arrivals" title="New arrivals" subtitle="Recently added to VYNZO" products={newArrivals} />}
+      {deals.length > 0 && <ProductSection id="deals" title="Today's best deals" subtitle="Live discounts from VYNZO sellers" tone="deal" products={deals} viewAllTo="/products?collection=discount" />}
+      {bestsellers.length > 0 && <ProductSection id="bestsellers" title="Bestselling products" subtitle="Most loved by VYNZO shoppers" products={bestsellers} viewAllTo="/products?collection=bestsellers" />}
+      {newArrivals.length > 0 && <ProductSection id="arrivals" title="New arrivals" subtitle="Recently added to VYNZO" products={newArrivals} viewAllTo="/products?collection=new-arrivals" />}
     </div>
   );
 }

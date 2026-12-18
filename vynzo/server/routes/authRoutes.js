@@ -53,14 +53,14 @@ router.post('/auth/register', async (req, res, next) => {
   }
 });
 
-router.post('/auth/login', loginLimiter, async (req, res, next) => {
+const handleLogin = (requiredRole) => async (req, res, next) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
     if (!validEmail(email) || !password) return res.status(400).json({ success: false, message: 'Email and password are required' });
 
     const user = await User.findOne({ email }).select('+password');
-    if (!user || !user.isActive || !(await user.comparePassword(password))) {
+    if (!user || !user.isActive || !(await user.comparePassword(password)) || (requiredRole && user.role !== requiredRole)) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
     user.lastLoginAt = new Date();
@@ -69,7 +69,10 @@ router.post('/auth/login', loginLimiter, async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
+};
+
+router.post('/auth/login', loginLimiter, handleLogin());
+router.post('/auth/admin/login', loginLimiter, handleLogin('administrator'));
 
 router.get('/auth/me', protect, (req, res) => {
   res.json({ success: true, user: req.user.toSafeObject() });
